@@ -18,6 +18,7 @@ export interface customAPI {
   startTimer: () => Promise<void>
   stopTimer: () => Promise<void>
   resetTimer: () => Promise<void>
+  addTime: (seconds: number, language: string, date?: string) => Promise<void>
   getSeconds: () => Promise<number>
   isTimerRunning: () => Promise<boolean>
   getTimerStatistics: (language?: string) => Promise<TimerStatistics>

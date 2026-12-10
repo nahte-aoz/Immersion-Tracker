@@ -149,6 +149,23 @@ function Statistics(): React.JSX.Element {
       week: Math.floor((calendarOffset + dayIndex) / 7)
     }
   })
+  // Sessions grouped by the local day they ended on (already newest first).
+  const sessionGroups = statistics.recent.reduce<
+    Array<{ day: string; sessions: typeof statistics.recent }>
+  >((groups, session) => {
+    const day = session.stoppedAt
+      ? new Date(session.stoppedAt).toLocaleDateString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        })
+      : 'Date unavailable'
+    const last = groups[groups.length - 1]
+    if (last?.day === day) last.sessions.push(session)
+    else groups.push({ day, sessions: [session] })
+    return groups
+  }, [])
   const languageName = (code: string): string =>
     code === unspecifiedLanguage
       ? 'Unspecified'
@@ -287,50 +304,61 @@ function Statistics(): React.JSX.Element {
         </div>
         {statistics.recent.length > 0 ? (
           <div className="session-list">
-            {statistics.recent.map((session) => (
-              <div className="session-row" key={session.id}>
-                <span className="session-marker" aria-hidden="true" />
-                <span className="session-date">{formatSessionDate(session.stoppedAt)}</span>
-                <span className="session-duration">{formatDuration(session.seconds)}</span>
-                <div className="session-delete" onClick={(event) => event.stopPropagation()}>
-                  <button
-                    aria-label="Delete session"
-                    className="session-delete-button"
-                    onClick={(event) => {
-                      if (event.ctrlKey) {
-                        void deleteSession(session.id)
-                      } else {
-                        setConfirmingId(confirmingId === session.id ? null : session.id)
-                      }
-                    }}
-                    type="button"
-                  >
-                    ✕
-                  </button>
-                  {confirmingId === session.id && (
-                    <div className="session-confirm" role="alertdialog">
-                      <p>Are you sure? This cannot be undone.</p>
-                      <p>(Ctrl+Click to skip this dialogue.)</p>
-                      <div className="session-confirm-actions">
+            {sessionGroups.map((group, index) => (
+              <details className="session-day" key={group.day} open={index === 0}>
+                <summary>
+                  {group.day} · {group.sessions.length} session
+                  {group.sessions.length === 1 ? '' : 's'} ·{' '}
+                  {formatDuration(group.sessions.reduce((sum, item) => sum + item.seconds, 0))}
+                </summary>
+                <div className="session-day-rows">
+                  {group.sessions.map((session) => (
+                    <div className="session-row" key={session.id}>
+                      <span className="session-marker" aria-hidden="true" />
+                      <span className="session-date">{formatSessionDate(session.stoppedAt)}</span>
+                      <span className="session-duration">{formatDuration(session.seconds)}</span>
+                      <div className="session-delete" onClick={(event) => event.stopPropagation()}>
                         <button
-                          className="session-confirm-delete"
-                          onClick={() => void deleteSession(session.id)}
+                          aria-label="Delete session"
+                          className="session-delete-button"
+                          onClick={(event) => {
+                            if (event.ctrlKey) {
+                              void deleteSession(session.id)
+                            } else {
+                              setConfirmingId(confirmingId === session.id ? null : session.id)
+                            }
+                          }}
                           type="button"
                         >
-                          Delete
+                          ✕
                         </button>
-                        <button
-                          className="session-confirm-cancel"
-                          onClick={() => setConfirmingId(null)}
-                          type="button"
-                        >
-                          Cancel
-                        </button>
+                        {confirmingId === session.id && (
+                          <div className="session-confirm" role="alertdialog">
+                            <p>Are you sure? This cannot be undone.</p>
+                            <p>(Ctrl+Click to skip this dialogue.)</p>
+                            <div className="session-confirm-actions">
+                              <button
+                                className="session-confirm-delete"
+                                onClick={() => void deleteSession(session.id)}
+                                type="button"
+                              >
+                                Delete
+                              </button>
+                              <button
+                                className="session-confirm-cancel"
+                                onClick={() => setConfirmingId(null)}
+                                type="button"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  )}
+                  ))}
                 </div>
-              </div>
+              </details>
             ))}
           </div>
         ) : (

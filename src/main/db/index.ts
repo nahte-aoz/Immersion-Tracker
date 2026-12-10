@@ -94,7 +94,8 @@ export interface TimerStatistics {
 // Records a finished session with its time split per language.
 export const recordTimerSession = (
   seconds: number,
-  languageSeconds: Record<string, number> = {}
+  languageSeconds: Record<string, number> = {},
+  stoppedAt: Date = new Date()
 ): void => {
   const entries = Object.entries(languageSeconds).filter(([, value]) => value > 0)
   if (entries.length === 0) entries.push([UNKNOWN_LANGUAGE, seconds])
@@ -102,7 +103,7 @@ export const recordTimerSession = (
   db.transaction(() => {
     const { lastInsertRowid } = db
       .prepare('INSERT INTO sessions (timer, stopped_at) VALUES (?, ?)')
-      .run(seconds, new Date().toISOString())
+      .run(seconds, stoppedAt.toISOString())
     const insert = db.prepare(
       'INSERT INTO session_languages (session_id, language, seconds) VALUES (?, ?, ?)'
     )
@@ -173,9 +174,9 @@ export const getTimerStatistics = (language: string = ALL_PROFILE): TimerStatist
       FROM sessions s
       JOIN session_languages sl ON sl.session_id = s.id
       WHERE sl.seconds > 0 ${filter}
+        AND date(s.stopped_at, 'localtime') >= date('now', 'localtime', '-9 days')
       GROUP BY s.id
-      ORDER BY s.id DESC
-      LIMIT 12`
+      ORDER BY s.id DESC`
     )
     .all(params) as TimerStatistics['recent']
 
@@ -321,7 +322,8 @@ export const setScreenAreas = (displayId: number, areas: ScreenArea[]): ScreenOc
 
 export const getGeneralSettings = (): GeneralSettings => ({
   runOcrOnStart: readSetting('run_ocr_on_start') === 'true',
-  minimizeToTray: readSetting('minimize_to_tray') === 'true'
+  minimizeToTray: readSetting('minimize_to_tray') === 'true',
+  autoLaunch: readSetting('auto_launch') === 'true'
 })
 
 export const setGeneralSettings = (changes: Partial<GeneralSettings>): GeneralSettings => {
@@ -330,6 +332,9 @@ export const setGeneralSettings = (changes: Partial<GeneralSettings>): GeneralSe
   }
   if (typeof changes.minimizeToTray === 'boolean') {
     writeSetting('minimize_to_tray', String(changes.minimizeToTray))
+  }
+  if (typeof changes.autoLaunch === 'boolean') {
+    writeSetting('auto_launch', String(changes.autoLaunch))
   }
   return getGeneralSettings()
 }

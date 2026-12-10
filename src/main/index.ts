@@ -106,6 +106,11 @@ const ensureTray = (): void => {
   tray.on('click', showMainWindow)
 }
 
+const applyAutoLaunch = (enabled: boolean): void => {
+  if (!app.isPackaged) return // in dev this would register electron.exe
+  app.setLoginItemSettings({ openAtLogin: enabled, path: app.getPath('exe'), args: ['--hidden'] })
+}
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -208,9 +213,6 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // IPC test
-  ipcMain.on('burger', () => console.log('pong'))
-
   // Lets the renderer capture what Windows is playing (WASAPI loopback, not the microphone).
   // Only the audio track is used; the renderer stops the screen video track immediately.
   session.defaultSession.setDisplayMediaRequestHandler(
@@ -235,6 +237,15 @@ app.whenReady().then(() => {
     // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+app.on("second-instance", () => {
+  // Focus the first window if a second instance is launched
+  const window = BrowserWindow.getAllWindows()[0]
+  if (window) {
+    if (window.isMinimized()) window.restore()
+    window.focus()
+  }
 })
 
 // Quit when all windows are closed, except on macOS. There, it's common
@@ -265,7 +276,7 @@ const activeTimerSources = new Set<TimerSource>()
 const screenActivityGracePeriodMs = 20_000
 // Speech is sampled every several seconds and often pauses (music, scene changes), so audio
 // gets a longer grace period than on-screen text.
-const audioActivityGracePeriodMs = 15_000
+const audioActivityGracePeriodMs = 20_000
 let isScreenScanRunning = false
 let isAudioSelected = false
 let isAudioDetectionRunning = false
@@ -627,6 +638,28 @@ ipcMain.on('audio:frames', (_event, samples: unknown) => {
   if (samples instanceof Float32Array) pushAudioFrames(samples)
 })
 ipcMain.on('audio:capture-error', (_event, message: string) => reportCaptureError(String(message)))
+
+// Manually add time: saved as its own session, and added to the timer reading without
+// changing the session that may be running.
+ipcMain.handle('timer:add', (_event, addedSeconds: number, language: string, date?: string) => {
+  const added = Math.round(Number(addedSeconds))
+  if (!Number.isFinite(added) || added < 1 || added > 24 * 3600) {
+    throw new Error('Enter an amount between 1 second and 24 hours.')
+  }
+
+  let when = new Date()
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const picked = new Date(`${date}T12:00:00`)
+    const isToday = picked.toDateString() === when.toDateString()
+    if (picked.getTime() > when.getTime() && !isToday) throw new Error('Pick today or an earlier date.')
+    if (!isToday) when = picked
+  }
+
+  recordTimerSession(added, { [language || UNKNOWN_LANGUAGE]: added }, when)
+  seconds += added
+  if (interval) sessionStartSeconds += added
+  sendToWindows('timer:tick', seconds)
+})
 
 ipcMain.handle('timer:start', startTimer)
 

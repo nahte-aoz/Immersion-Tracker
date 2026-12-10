@@ -4,6 +4,7 @@ import ScreenOcr from './components/ScreenOcr'
 import AudioDetection from './components/AudioDetection'
 import Settings from './components/Settings'
 import ProfileSelect from './components/ProfileSelect'
+import AddTime from './components/AddTime'
 import { useEffect, useState } from 'react'
 
 type Tab = 'study' | 'statistics' | 'screen-ocr' | 'audio' | 'settings'
@@ -36,7 +37,7 @@ function App(): React.JSX.Element {
     }
     fetchSeconds()
   }, [])
-  
+
   const startTimer = async (): Promise<void> => {
     await window.api.startTimer()
   }
@@ -103,7 +104,6 @@ function App(): React.JSX.Element {
       >
         {activeTab === 'study' && (
           <section className="study-view" aria-labelledby="study-title">
-            <h1 id="study-title">Study</h1>
             <div className="timer-panel">
               <div className="timer-reading">
                 <Timer />
@@ -127,7 +127,7 @@ function App(): React.JSX.Element {
                 </button>
               </div>
               <div className="timer-stop" style={{ margin: '6px' }}>
-              <button
+                <button
                   className="button button-secondary"
                   disabled={seconds != 0}
                   onClick={() => void resetTimer()}
@@ -137,6 +137,7 @@ function App(): React.JSX.Element {
                 </button>
               </div>
             </div>
+            <AddTime />
           </section>
         )}
         {activeTab === 'statistics' && <Statistics />}

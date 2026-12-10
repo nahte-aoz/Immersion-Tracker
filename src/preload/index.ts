@@ -28,6 +28,8 @@ const api = {
   startTimer: (): Promise<void> => ipcRenderer.invoke('timer:start'),
   stopTimer: (): Promise<void> => ipcRenderer.invoke('timer:stop'),
   resetTimer: (): Promise<void> => ipcRenderer.invoke('timer:reset'),
+  addTime: (seconds: number, language: string, date?: string): Promise<void> =>
+    ipcRenderer.invoke('timer:add', seconds, language, date),
   getSeconds: (): Promise<number> => ipcRenderer.invoke('timer:get'),
   isTimerRunning: (): Promise<boolean> => ipcRenderer.invoke('timer:is-running'),
   getTimerStatistics: (language?: string): Promise<TimerStatistics> =>

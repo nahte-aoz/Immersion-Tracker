@@ -642,7 +642,15 @@ const processRecognizedText = async (
     [...languageTotals.entries()]
       .filter(([candidate]) => allowed.has(candidate))
       .sort((first, second) => second[1] - first[1])[0]?.[0] ?? 'und'
-  if (language === 'und') return { result: null, targetTextKey: '', language: '' }
+  // Only track when most of the text (by letters, unclassified lines included) is in the
+  // target languages; a little target text among mostly other text doesn't count.
+  const totalLetters = classifiedBlocks.reduce((sum, block) => sum + block.letterCount, 0)
+  const targetLetters = [...languageTotals.entries()]
+    .filter(([candidate]) => allowed.has(candidate))
+    .reduce((sum, [, letters]) => sum + letters, 0)
+  if (language === 'und' || targetLetters * 2 < totalLetters) {
+    return { result: null, targetTextKey: '', language: '' }
+  }
   const selectedBlocks =
     language === 'und'
       ? classifiedBlocks

@@ -1526,3 +1526,75 @@ h1 {
   font-weight: 600;
   cursor: pointer;
 }
+
+.add-time {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #666869;
+}
+
+.add-time h2 {
+  margin: 0 0 10px;
+  color: #e4e4e4;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.add-time-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.add-time-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #c6c7c7;
+  font-size: 12px;
+}
+
+.add-time-fields input,
+.add-time-fields select {
+  padding: 6px 8px;
+  border: 1px solid #7a7c7d;
+  border-radius: 4px;
+  background: #3f4041;
+  color: #e4e4e4;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+.add-time-fields input[type='number'] {
+  width: 70px;
+}
+
+.add-time-message {
+  margin: 10px 0 0;
+  color: #a4d8ae;
+  font-size: 13px;
+}
+
+.add-time-message.is-error {
+  color: #edaaa2;
+}
+
+.session-list {
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.session-day summary {
+  padding: 10px 4px;
+  border-bottom: 1px solid #666869;
+  color: #e4e4e4;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.session-day-rows {
+  max-height: 240px;
+  overflow-y: auto;
+}
