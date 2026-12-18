@@ -56,31 +56,33 @@ let isQuitting = false
 let tray: Tray | undefined
 
 interface StoreSchema {
-  windowBounds?: Rectangle;
-  isMaximized?: boolean;
-}
- 
-const store = new Store<StoreSchema>();
- 
-const DEFAULT_WIDTH = 1320;
-const DEFAULT_HEIGHT = 900;
- 
-/** True if any part of `bounds` overlaps a connected display's work area. */
-function isVisibleOnSomeDisplay(bounds: Rectangle): boolean {
-  return screen.getAllDisplays().some(({ workArea: a }) => (
-    bounds.x < a.x + a.width &&
-    bounds.x + bounds.width > a.x &&
-    bounds.y < a.y + a.height &&
-    bounds.y + bounds.height > a.y
-  ));
-}
- 
-function logBounds(label: string, win: BrowserWindow): void {
-  if (!process.env.DEBUG_BOUNDS) return;
-  const scales = screen.getAllDisplays().map((d) => d.scaleFactor);
-  console.log(label, win.getNormalBounds(), 'scaleFactors:', scales);
+  windowBounds?: Rectangle
+  isMaximized?: boolean
 }
 
+const store = new Store<StoreSchema>()
+
+const DEFAULT_WIDTH = 1320
+const DEFAULT_HEIGHT = 900
+
+/** True if any part of `bounds` overlaps a connected display's work area. */
+function isVisibleOnSomeDisplay(bounds: Rectangle): boolean {
+  return screen
+    .getAllDisplays()
+    .some(
+      ({ workArea: a }) =>
+        bounds.x < a.x + a.width &&
+        bounds.x + bounds.width > a.x &&
+        bounds.y < a.y + a.height &&
+        bounds.y + bounds.height > a.y
+    )
+}
+
+function logBounds(label: string, win: BrowserWindow): void {
+  if (!process.env.DEBUG_BOUNDS) return
+  const scales = screen.getAllDisplays().map((d) => d.scaleFactor)
+  console.log(label, win.getNormalBounds(), 'scaleFactors:', scales)
+}
 
 const showMainWindow = (): void => {
   const window = BrowserWindow.getAllWindows()[0]
@@ -106,11 +108,6 @@ const ensureTray = (): void => {
   tray.on('click', showMainWindow)
 }
 
-const applyAutoLaunch = (enabled: boolean): void => {
-  if (!app.isPackaged) return // in dev this would register electron.exe
-  app.setLoginItemSettings({ openAtLogin: enabled, path: app.getPath('exe'), args: ['--hidden'] })
-}
-
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -133,22 +130,22 @@ function createWindow(): void {
     }
   })
 
-  const saved = store.get('windowBounds');
+  const saved = store.get('windowBounds')
   if (saved && isVisibleOnSomeDisplay(saved)) {
-    mainWindow.setPosition(saved.x, saved.y); // land on the saved display first...
-    mainWindow.setBounds(saved); // ...so the size is applied at that display's DPI
+    mainWindow.setPosition(saved.x, saved.y) // land on the saved display first...
+    mainWindow.setBounds(saved) // ...so the size is applied at that display's DPI
   }
-  if (store.get('isMaximized')) mainWindow.maximize();
- 
-  logBounds('restored', mainWindow);
+  if (store.get('isMaximized')) mainWindow.maximize()
+
+  logBounds('restored', mainWindow)
 
   // "Minimize to tray": closing or minimizing the window hides it to the system tray, so the timer, OCR and
   // audio keep running. Quit from the tray menu.
   mainWindow.on('close', (event) => {
-    if (mainWindow.isMinimized()) return;
-    store.set('windowBounds', mainWindow.getNormalBounds()); // ignores maximized/fullscreen state
-    store.set('isMaximized', mainWindow.isMaximized());
-    logBounds('saved', mainWindow);
+    if (mainWindow.isMinimized()) return
+    store.set('windowBounds', mainWindow.getNormalBounds()) // ignores maximized/fullscreen state
+    store.set('isMaximized', mainWindow.isMaximized())
+    logBounds('saved', mainWindow)
 
     if (!isQuitting && getGeneralSettings().minimizeToTray) {
       event.preventDefault()
@@ -159,8 +156,8 @@ function createWindow(): void {
 
   // The minimize button goes to the tray too.
   mainWindow.on('minimize', () => {
-    if (!mainWindow.isMinimized()) store.set('windowBounds', mainWindow.getNormalBounds());
-    
+    if (!mainWindow.isMinimized()) store.set('windowBounds', mainWindow.getNormalBounds())
+
     if (getGeneralSettings().minimizeToTray) {
       mainWindow.hide()
       ensureTray()
@@ -237,15 +234,6 @@ app.whenReady().then(() => {
     // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-})
-
-app.on("second-instance", () => {
-  // Focus the first window if a second instance is launched
-  const window = BrowserWindow.getAllWindows()[0]
-  if (window) {
-    if (window.isMinimized()) window.restore()
-    window.focus()
-  }
 })
 
 // Quit when all windows are closed, except on macOS. There, it's common
@@ -530,9 +518,7 @@ const stopTimer = (): void => {
 const resetTimer = (): void => {
   stopTimer()
   seconds = 0
-  BrowserWindow.getAllWindows().forEach((window) =>
-      window.webContents.send('timer:tick', seconds)
-  )
+  BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('timer:tick', seconds))
 }
 
 ipcMain.handle('timer:reset', () => resetTimer())
@@ -651,7 +637,8 @@ ipcMain.handle('timer:add', (_event, addedSeconds: number, language: string, dat
   if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
     const picked = new Date(`${date}T12:00:00`)
     const isToday = picked.toDateString() === when.toDateString()
-    if (picked.getTime() > when.getTime() && !isToday) throw new Error('Pick today or an earlier date.')
+    if (picked.getTime() > when.getTime() && !isToday)
+      throw new Error('Pick today or an earlier date.')
     if (!isToday) when = picked
   }
 

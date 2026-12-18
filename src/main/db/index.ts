@@ -322,8 +322,7 @@ export const setScreenAreas = (displayId: number, areas: ScreenArea[]): ScreenOc
 
 export const getGeneralSettings = (): GeneralSettings => ({
   runOcrOnStart: readSetting('run_ocr_on_start') === 'true',
-  minimizeToTray: readSetting('minimize_to_tray') === 'true',
-  autoLaunch: readSetting('auto_launch') === 'true'
+  minimizeToTray: readSetting('minimize_to_tray') === 'true'
 })
 
 export const setGeneralSettings = (changes: Partial<GeneralSettings>): GeneralSettings => {
@@ -332,9 +331,6 @@ export const setGeneralSettings = (changes: Partial<GeneralSettings>): GeneralSe
   }
   if (typeof changes.minimizeToTray === 'boolean') {
     writeSetting('minimize_to_tray', String(changes.minimizeToTray))
-  }
-  if (typeof changes.autoLaunch === 'boolean') {
-    writeSetting('auto_launch', String(changes.autoLaunch))
   }
   return getGeneralSettings()
 }
